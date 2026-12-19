@@ -1,0 +1,5 @@
+*
+!requirements-web.txt
+!src
+!serving
+**/__pycache__

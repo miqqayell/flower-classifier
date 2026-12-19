@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flower classifier</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #fff; color: #1e2a22; }
+  main { max-width: 560px; margin: 0 auto; padding: 40px 20px; }
+  h1 { font-size: 30px; margin: 0 0 8px; }
+  p { line-height: 1.5; margin: 0 0 20px; }
+  label { display: block; padding: 28px; border: 2px dashed #5f7d69; border-radius: 12px; text-align: center; cursor: pointer; }
+  label:hover, label:focus-within { background: #eef5f0; }
+  input { display: block; margin: 12px auto 0; max-width: 100%; font-size: 16px; }
+  img { display: block; max-width: 100%; max-height: 320px; margin: 24px auto 0; border-radius: 12px; }
+  h2 { font-size: 24px; margin: 20px 0 12px; }
+  .row { display: grid; grid-template-columns: 100px 1fr 60px; gap: 12px; align-items: center; margin: 8px 0; }
+  .track { background: #e3ebe5; border-radius: 6px; height: 14px; }
+  .bar { background: #2f7a4b; border-radius: 6px; height: 14px; }
+  .number { text-align: right; font-variant-numeric: tabular-nums; }
+  .error { color: #a3201a; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Which flower is this?</h1>
+  <p>Upload a photo of a daisy, dandelion, rose, sunflower or tulip.</p>
+  <label>Choose a photo (JPEG, PNG or WebP, at most 10 MB)
+    <input id="file" type="file" accept="image/jpeg,image/png,image/webp">
+  </label>
+  <img id="preview" alt="The photo you uploaded" hidden>
+  <section id="result" aria-live="polite"></section>
+</main>
+<script>
+const input = document.getElementById("file");
+const preview = document.getElementById("preview");
+const result = document.getElementById("result");
+
+function message(text, isError) {
+  const p = document.createElement("p");
+  p.textContent = text;
+  if (isError) p.className = "error";
+  result.replaceChildren(p);
+}
+
+input.addEventListener("change", async () => {
+  const file = input.files[0];
+  if (!file) return;
+  preview.src = URL.createObjectURL(file);
+  preview.hidden = false;
+  message("Looking at your photo...");
+  const body = new FormData();
+  body.append("file", file);
+  try {
+    const response = await fetch("predict", { method: "POST", body });
+    const data = await response.json();
+    if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "The upload failed.");
+    const title = document.createElement("h2");
+    title.textContent = `${data.label} (${Math.round(data.probability * 100)}%)`;
+    const rows = data.all_classes.map(({ label, probability }) => {
+      const row = document.createElement("div");
+      row.className = "row";
+      const name = document.createElement("span");
+      name.textContent = label;
+      const track = document.createElement("div");
+      track.className = "track";
+      const bar = document.createElement("div");
+      bar.className = "bar";
+      bar.style.width = `${probability * 100}%`;
+      track.append(bar);
+      const number = document.createElement("span");
+      number.className = "number";
+      number.textContent = `${(probability * 100).toFixed(1)}%`;
+      row.append(name, track, number);
+      return row;
+    });
+    result.replaceChildren(title, ...rows);
+  } catch (error) {
+    message(error.message, true);
+  }
+});
+</script>
+</body>
+</html>
