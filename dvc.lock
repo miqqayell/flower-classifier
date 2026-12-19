@@ -1,0 +1,162 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python -m flowers.data
+    deps:
+    - path: data/raw/flower_photos
+      hash: md5
+      md5: 55cc0c7798445a0127aa208920a762bc.dir
+      size: 232870184
+      nfiles: 3671
+    - path: src/flowers/data.py
+      hash: md5
+      md5: 6ce5238733c179f24ddcdbe493d6164f
+      size: 5232
+    params:
+      conf/config.yaml:
+        augmentation:
+          copies_per_image: 3
+          rotation: 0.1
+          zoom: 0.15
+          contrast: 0.2
+          brightness: 0.15
+        data:
+          url: 
+            https://storage.googleapis.com/download.tensorflow.org/example_images/flower_photos.tgz
+          raw_dir: data/raw/flower_photos
+          processed_dir: data/processed
+          validation_share: 0.15
+          test_share: 0.15
+          image_size: 192
+          load_margin: 24
+        seed: 42
+    outs:
+    - path: data/processed
+      hash: md5
+      md5: 78aa37d61708d18d750c740981b7335d.dir
+      size: 164472417
+      nfiles: 11365
+  tune:
+    cmd: python -m flowers.tune
+    deps:
+    - path: data/processed
+      hash: md5
+      md5: 78aa37d61708d18d750c740981b7335d.dir
+      size: 164472417
+      nfiles: 11365
+    - path: src/flowers/model.py
+      hash: md5
+      md5: 03b81f5a67ed02d2ed4d800075a9db42
+      size: 3100
+    - path: src/flowers/tune.py
+      hash: md5
+      md5: 8c8edffe091e0fe168192605235e7cf3
+      size: 4061
+    params:
+      conf/config.yaml:
+        model.backbone_weights: imagenet
+        seed: 42
+        tuning:
+          trials: 30
+          epochs: 25
+          patience: 4
+          best_params_path: reports/best_params.json
+          units:
+          - 64
+          - 128
+          - 256
+          - 512
+          dropout:
+          - 0.1
+          - 0.6
+          learning_rate:
+          - 0.0001
+          - 0.01
+          weight_decay:
+          - 1e-06
+          - 0.01
+          batch_size:
+          - 32
+          - 64
+          - 128
+    outs:
+    - path: data/features
+      hash: md5
+      md5: 949660eb4169d05cfba676c9bc373e9d.dir
+      size: 36347434
+      nfiles: 1
+    - path: reports/best_params.json
+      hash: md5
+      md5: 6836befccd76a1e7c32a509361c096e9
+      size: 156
+  train:
+    cmd: python -m flowers.train
+    deps:
+    - path: data/features
+      hash: md5
+      md5: 949660eb4169d05cfba676c9bc373e9d.dir
+      size: 36347434
+      nfiles: 1
+    - path: data/processed
+      hash: md5
+      md5: 78aa37d61708d18d750c740981b7335d.dir
+      size: 164472417
+      nfiles: 11365
+    - path: reports/best_params.json
+      hash: md5
+      md5: 6836befccd76a1e7c32a509361c096e9
+      size: 156
+    - path: src/flowers/model.py
+      hash: md5
+      md5: 03b81f5a67ed02d2ed4d800075a9db42
+      size: 3100
+    - path: src/flowers/predict.py
+      hash: md5
+      md5: 5b7b90eab73c1ace749dd5d8193084ca
+      size: 1743
+    - path: src/flowers/train.py
+      hash: md5
+      md5: 23c2438e599f8c7a767e6803464952b7
+      size: 7656
+    params:
+      conf/config.yaml:
+        evaluation:
+          metrics_path: reports/metrics.json
+          report_path: reports/classification_report.txt
+          confusion_matrix_path: reports/confusion_matrix.png
+          curves_path: reports/training_curves.png
+        seed: 42
+        training:
+          epochs: 40
+          patience: 5
+          fine_tune_layers: 40
+          fine_tune_epochs: 6
+          fine_tune_learning_rate: 1e-05
+          fine_tune_batch_size: 32
+    outs:
+    - path: models
+      hash: md5
+      md5: e48031da8fc7cd292176901f4a800247.dir
+      size: 29709813
+      nfiles: 1
+    - path: reports/classification_report.txt
+      hash: md5
+      md5: 75cbbfed39e761c9f9c5f9a30b646b0d
+      size: 488
+    - path: reports/confusion_matrix.png
+      hash: md5
+      md5: 9e189b85b1dc71f9e335b829ec8c4374
+      size: 33199
+    - path: reports/metrics.json
+      hash: md5
+      md5: b3c923796a0967df10dcf18b779f0047
+      size: 327
+    - path: reports/training_curves.png
+      hash: md5
+      md5: e291b7f028acf6ffdf6b9289096e4e5c
+      size: 66322
+    - path: serving
+      hash: md5
+      md5: 2773929f2b3dccf9c1f48cfb976d63cc.dir
+      size: 2876528
+      nfiles: 2

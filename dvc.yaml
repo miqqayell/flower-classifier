@@ -1,0 +1,56 @@
+# Run everything that is out of date: dvc repro
+stages:
+  prepare:
+    cmd: python -m flowers.data
+    deps:
+      - src/flowers/data.py
+      - data/raw/flower_photos
+    params:
+      - conf/config.yaml:
+          - seed
+          - data
+          - augmentation
+    outs:
+      - data/processed
+  tune:
+    cmd: python -m flowers.tune
+    deps:
+      - src/flowers/tune.py
+      - src/flowers/model.py
+      - data/processed
+    params:
+      - conf/config.yaml:
+          - seed
+          - tuning
+          - model.backbone_weights
+    outs:
+      - data/features
+      - reports/best_params.json:
+          cache: false
+  train:
+    cmd: python -m flowers.train
+    deps:
+      - src/flowers/train.py
+      - src/flowers/model.py
+      - src/flowers/predict.py
+      - data/processed
+      - data/features
+      - reports/best_params.json
+    params:
+      - conf/config.yaml:
+          - seed
+          - training
+          - evaluation
+    outs:
+      - models
+      - serving:                     # small, so it is stored in Git and CI can build the image
+          cache: false
+      - reports/classification_report.txt:
+          cache: false
+      - reports/confusion_matrix.png:
+          cache: false
+      - reports/training_curves.png:
+          cache: false
+    metrics:
+      - reports/metrics.json:
+          cache: false

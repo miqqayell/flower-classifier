@@ -1,0 +1,9 @@
+{
+  "head_only_validation_accuracy": 0.9018181818181819,
+  "head_only_validation_macro_f1": 0.9020122319800923,
+  "validation_accuracy": 0.9054545454545454,
+  "validation_macro_f1": 0.9044021350538051,
+  "test_accuracy": 0.9237749546279492,
+  "test_macro_f1": 0.9225114345516744,
+  "tflite_test_accuracy": 0.9292196007259528
+}
