@@ -1,0 +1,25 @@
+# Started by hand: Actions > Deploy to Cloud Run > Run workflow.
+# Needs the secret GCP_CREDENTIALS: the JSON key of a service account with
+# the roles "Cloud Run Admin" and "Service Account User".
+name: Deploy to Cloud Run
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_CREDENTIALS }}
+      - name: Deploy the image from Docker Hub
+        id: deploy
+        uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: flower-classifier
+          image: docker.io/${{ secrets.DOCKERHUB_USERNAME }}/flower-classifier:latest
+          region: europe-west1
+          flags: --port=8080 --memory=1Gi --cpu=1 --max-instances=2 --allow-unauthenticated
+      - name: Check the deployed app
+        run: curl --retry 5 --retry-all-errors --fail "${{ steps.deploy.outputs.url }}/health"
