@@ -1,0 +1,59 @@
+# All paths, data settings and model parameters live here.
+# Change a value on the command line: python -m flowers.train training.fine_tune_epochs=3
+seed: 42
+
+data:
+  url: https://storage.googleapis.com/download.tensorflow.org/example_images/flower_photos.tgz
+  raw_dir: data/raw/flower_photos
+  processed_dir: data/processed
+  validation_share: 0.15
+  test_share: 0.15
+  image_size: 192
+  load_margin: 24          # images are loaded larger, so a random crop has room
+
+augmentation:
+  copies_per_image: 3      # only for training images
+  rotation: 0.1
+  zoom: 0.15
+  contrast: 0.2
+  brightness: 0.15
+
+model:
+  backbone_weights: imagenet
+  features_path: data/features/features.npz
+  keras_path: models/flower_model.keras
+  tflite_path: serving/flower_model.tflite
+  labels_path: serving/labels.json
+
+tuning:
+  trials: 30
+  epochs: 25
+  patience: 4
+  best_params_path: reports/best_params.json
+  units: [64, 128, 256, 512]
+  dropout: [0.1, 0.6]
+  learning_rate: [1.0e-4, 1.0e-2]
+  weight_decay: [1.0e-6, 1.0e-2]
+  batch_size: [32, 64, 128]
+
+training:
+  epochs: 40
+  patience: 5
+  fine_tune_layers: 40     # number of backbone layers that are unfrozen
+  fine_tune_epochs: 6
+  fine_tune_learning_rate: 1.0e-5
+  fine_tune_batch_size: 32
+
+evaluation:
+  metrics_path: reports/metrics.json
+  report_path: reports/classification_report.txt
+  confusion_matrix_path: reports/confusion_matrix.png
+  curves_path: reports/training_curves.png
+
+mlflow:
+  tracking_uri: sqlite:///mlflow.db
+  experiment: flower-classifier
+
+hydra:
+  run:
+    dir: outputs/${now:%Y-%m-%d_%H-%M-%S}
